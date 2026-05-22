@@ -213,7 +213,7 @@ select:focus,input:focus{outline:none;border-color:var(--orange)}
       <div class="pill sel" data-v="75">75分（一般）</div>
       <div class="pill" data-v="90">90分（悠閒）</div>
     </div>
-    <button class="btn btn-primary">確認設定，前往住宿選擇 →</button>
+    <button class="btn btn-primary" id="step1-btn">確認設定，前往住宿選擇 →</button>
   </div>
 </div>
 
@@ -821,8 +821,8 @@ function bindEvents() {
   var startSel = document.getElementById('start-sel');
   if(startSel) startSel.addEventListener('change', startSelChange);
 
-  // Step1 確認按鈕
-  var s1btn = document.querySelector('#s1 .btn-primary');
+  // Step1 確認按鈕（用 id 最穩定）
+  var s1btn = document.getElementById('step1-btn');
   if(s1btn) s1btn.addEventListener('click', step1Next);
 
   // 篩選下拉（Step2）
@@ -831,7 +831,7 @@ function bindEvents() {
     if(el) el.addEventListener('change', filterAttrs);
   });
 
-  // 住宿選擇（事件委派，因為是動態建立）
+  // 住宿選擇（事件委派）
   var hinputs = document.getElementById('hotel-inputs');
   if(hinputs){
     hinputs.addEventListener('change', function(e){
@@ -850,9 +850,21 @@ function bindEvents() {
     });
   }
 
+  // 返回按鈕
   var backBtn = document.getElementById('back-btn');
   if(backBtn) backBtn.addEventListener('click', function(){ goStep(2); });
-  // Step3 產生行程按鈕（事件委派，動態建立）
+
+  // 列印 / Gemini
+  var printBtn = document.getElementById('print-btn');
+  if(printBtn) printBtn.addEventListener('click', function(){ window.print(); });
+  var geminiBtn = document.getElementById('gemini-btn');
+  if(geminiBtn) geminiBtn.addEventListener('click', openGeminiMkt);
+
+  // 產生行程按鈕
+  var genBtn = document.getElementById('gen-btn');
+  if(genBtn) genBtn.addEventListener('click', generateSchedule);
+
+  // 全域委派（動態建立的元素）
   document.addEventListener('click', function(e){
     var t = e.target;
     // 展開/收合景點群組
@@ -860,45 +872,33 @@ function bindEvents() {
       var tog = t.classList.contains('section-toggle') ? t : t.closest('.section-toggle');
       var bid = tog.id.replace('tog-','bod-');
       toggleSection(tog.id, bid);
+      return;
     }
-    // 景點勾選（排除 assign-item，避免雙重觸發）
+    // 景點勾選（排除 assign-item）
     if(t.classList.contains('attr-item') || t.closest('.attr-item')){
       var item = t.classList.contains('attr-item') ? t : t.closest('.attr-item');
-      // assign-item 由下方的 assign-item 分支處理，這裡跳過
-      if(item.classList.contains('assign-item')) { /* skip */ }
-      else {
-        var id = item.id ? item.id.replace('ai-','') : null;
-        if(id) toggleAttr(id);
-      }
+      if(item.classList.contains('assign-item')) return;
+      var id = item.id ? item.id.replace('ai-','') : null;
+      if(id) toggleAttr(id);
+      return;
     }
-    // 每天分配景點勾選
+    // 每天分配景點
     if(t.classList.contains('assign-item') || t.closest('.assign-item')){
       var item2 = t.classList.contains('assign-item') ? t : t.closest('.assign-item');
       if(item2.dataset && item2.dataset.id) toggleDayAttr(item2.dataset.id, +item2.dataset.day);
+      return;
     }
-    // 上移/下移按鈕
+    // 順序調整
     if(t.classList.contains('order-btn') && t.dataset.day){
       moveDay(+t.dataset.day, +t.dataset.idx, +t.dataset.dir);
     }
-    // 產生行程按鈕
-    if(t.id === 'gen-btn' || (t.closest && t.closest('#gen-btn'))){
-      generateSchedule();
-    }
-    // 列印
-    if(t.id === 'print-btn') window.print();
-    // Gemini
-    if(t.id === 'gemini-btn') openGeminiMkt();
   });
 
-  // 停留時間 select（事件委派）
+  // 停留時間 select（委派）
   document.addEventListener('change', function(e){
     var t = e.target;
     if(t.classList.contains('dur-sel') && t.dataset.day && t.dataset.name){
       setDur(+t.dataset.day, t.dataset.name, +t.value);
-    }
-    // 行程 tab
-    if(t.classList.contains('sched-sel')){
-      showSchedDay(+t.value);
     }
   });
 }
